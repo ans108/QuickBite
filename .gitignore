@@ -1,0 +1,32 @@
+# Environment & secret files
+.env
+.env.local
+.env.development
+.env.production
+.env.*.local
+*.pem
+*.key
+
+# Keep templates allowed
+!.env.example
+!client/.env.example
+!server/.env.example
+
+# Dependencies & build artifacts
+node_modules/
+client/node_modules/
+server/node_modules/
+client/dist/
+dist/
+build/
+
+# Deployment, OS, logs & local DB files
+.vercel/
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
+.mongodb-binaries/
+.mongodb-cache/
+*.sqlite
+*.db
