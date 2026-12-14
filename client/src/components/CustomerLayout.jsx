@@ -6,6 +6,7 @@ import Footer from './Footer';
 import DeliveryTypeModal from './DeliveryTypeModal';
 import NewAddressModal from './NewAddressModal';
 import CartDrawer from './CartDrawer';
+import QuickBiteChatWidget from './QuickBiteChatWidget';
 
 export default function CustomerLayout() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -86,6 +87,7 @@ export default function CustomerLayout() {
       <DeliveryTypeModal />
       <NewAddressModal />
       <CartDrawer />
+      <QuickBiteChatWidget onClearSearch={() => setSearchQuery('')} />
     </div>
   );
 }
