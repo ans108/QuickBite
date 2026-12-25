@@ -14,8 +14,13 @@ import {
   Search,
   RefreshCw,
   XCircle,
+  Ban,
+  Phone,
+  Info,
 } from 'lucide-react';
 import api, { formatPKR } from '../api/axios';
+import { useAuth } from '../context/AuthContext';
+import CancelOrderModal from '../components/CancelOrderModal';
 
 const TRACKER_STEPS = [
   {
@@ -70,11 +75,13 @@ function formatTime(dateInput) {
 export default function TrackOrderPage() {
   const { orderId } = useParams();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
   const [lookupInput, setLookupInput] = useState(orderId || '');
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(Boolean(orderId));
   const [error, setError] = useState('');
+  const [cancelModalOpen, setCancelModalOpen] = useState(false);
 
   const fetchOrder = useCallback(async (targetId, silent = false) => {
     if (!targetId) return;
@@ -128,6 +135,14 @@ export default function TrackOrderPage() {
   const isDelivered = order?.status === 'Delivered';
   const isCancelled = order?.status === 'Cancelled';
   const isActive = order && !isDelivered && !isCancelled;
+
+  const orderOwnerId = order?.user?._id || order?.user;
+  const isOrderOwner = Boolean(
+    user && ((orderOwnerId && String(orderOwnerId) === String(user._id)) || user.role === 'admin')
+  );
+  const canCancelOnline = isOrderOwner && ['Order Placed', 'Prep'].includes(order?.status);
+  const isPastCancelStage =
+    isOrderOwner && ['Bake', 'Quality Check', 'Out for Delivery'].includes(order?.status);
 
   const getTimestampForStage = (stageKey) => {
     const entry = order?.statusHistory?.find((h) => h.status === stageKey);
@@ -262,20 +277,64 @@ export default function TrackOrderPage() {
                   </h2>
                 </div>
 
-                <div className="bg-[#F8F9FA] border border-gray-200 rounded-2xl px-4 py-3 flex items-center gap-3 self-start sm:self-auto">
-                  <Clock className="w-5 h-5 text-[#0078AE] shrink-0" />
-                  <div>
-                    <p className="text-[11px] font-bold uppercase text-gray-500">
-                      {isDelivered ? 'Completed At' : 'Estimated Time'}
-                    </p>
-                    <p className="text-sm font-black text-[#1A1A1A]">
-                      {isDelivered
-                        ? getTimestampForStage('Delivered') || formatTime(order.updatedAt)
-                        : order.deliveryType === 'pickup'
-                        ? '15 - 20 mins'
-                        : '25 - 35 mins'}
-                    </p>
+                <div className="flex flex-col sm:items-end gap-2.5 self-start sm:self-auto w-full sm:w-auto">
+                  <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto sm:justify-end">
+                    <div className="bg-[#F8F9FA] border border-gray-200 rounded-2xl px-4 py-3 flex items-center gap-3">
+                      <Clock className="w-5 h-5 text-[#0078AE] shrink-0" />
+                      <div>
+                        <p className="text-[11px] font-bold uppercase text-gray-500">
+                          {isDelivered ? 'Completed At' : isCancelled ? 'Cancelled At' : 'Estimated Time'}
+                        </p>
+                        <p className="text-sm font-black text-[#1A1A1A]">
+                          {isDelivered
+                            ? getTimestampForStage('Delivered') || formatTime(order.updatedAt)
+                            : isCancelled
+                            ? getTimestampForStage('Cancelled') || formatTime(order.updatedAt)
+                            : order.deliveryType === 'pickup'
+                            ? '15 - 20 mins'
+                            : '25 - 35 mins'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {canCancelOnline && (
+                      <button
+                        type="button"
+                        onClick={() => setCancelModalOpen(true)}
+                        className="inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] py-2.5 rounded-xl bg-white border border-[#E31837] text-[#E31837] hover:bg-red-50 text-xs font-extrabold uppercase tracking-wider transition-colors active:scale-95"
+                        data-testid="track-cancel-order-btn"
+                      >
+                        <Ban className="w-3.5 h-3.5 shrink-0" />
+                        Cancel Order
+                      </button>
+                    )}
                   </div>
+
+                  {canCancelOnline && (
+                    <p className="text-[11px] font-semibold text-gray-500 sm:text-right">
+                      Free cancellation available until baking begins.
+                    </p>
+                  )}
+
+                  {isPastCancelStage && (
+                    <div
+                      className="inline-flex items-start gap-2 px-3 py-2 rounded-xl bg-[#F8F9FA] border border-gray-200 text-[11px] font-semibold text-gray-600 max-w-sm"
+                      data-testid="cancel-locked-notice"
+                    >
+                      <Info className="w-3.5 h-3.5 text-[#0078AE] shrink-0 mt-0.5" />
+                      <span>
+                        Your order is already being prepared/baked and can no longer be cancelled
+                        online. Need help? Call{' '}
+                        <a
+                          href="tel:03001112233"
+                          className="font-extrabold text-[#0078AE] hover:underline whitespace-nowrap"
+                        >
+                          0300-1112233
+                        </a>
+                        .
+                      </span>
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -451,6 +510,56 @@ export default function TrackOrderPage() {
                   </Link>
                 </div>
               )}
+
+              {/* Cancelled Banner */}
+              {isCancelled && (
+                <div
+                  className="mt-6 p-4 sm:p-5 rounded-2xl bg-red-50 border border-red-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  data-testid="order-cancelled-banner"
+                >
+                  <div className="flex items-start gap-3 min-w-0">
+                    <XCircle className="w-6 h-6 text-[#E31837] shrink-0 mt-0.5" />
+                    <div className="min-w-0 space-y-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p className="text-sm font-black uppercase tracking-tight text-[#1A1A1A]">
+                          Order Cancelled
+                        </p>
+                        <span className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-[#E31837] text-white">
+                          {order.cancelledBy === 'admin'
+                            ? 'Cancelled by Admin'
+                            : 'Cancelled by Customer'}
+                        </span>
+                      </div>
+                      <p className="text-xs font-semibold text-gray-600">
+                        Cancelled at{' '}
+                        {getTimestampForStage('Cancelled') || formatTime(order.updatedAt)}
+                      </p>
+                      {order.cancelReason && (
+                        <p className="text-xs text-[#E31837] font-bold break-words">
+                          Reason: {order.cancelReason}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <a
+                      href="tel:03001112233"
+                      className="inline-flex items-center justify-center gap-1.5 min-h-[42px] px-3.5 py-2 rounded-xl bg-white border border-gray-300 text-xs font-extrabold text-[#1A1A1A] hover:border-[#0078AE]"
+                    >
+                      <Phone className="w-3.5 h-3.5 text-[#0078AE]" />
+                      Support
+                    </a>
+                    <Link
+                      to="/"
+                      className="inline-flex items-center justify-center min-h-[42px] px-4 py-2 rounded-xl bg-[#0078AE] hover:bg-[#006290] text-white text-xs font-extrabold uppercase tracking-wide active:scale-95"
+                      data-testid="cancelled-order-again-btn"
+                    >
+                      Order Again / Back to Menu
+                    </Link>
+                  </div>
+                </div>
+              )}
             </section>
 
             {/* Order Summary & Delivery Details */}
@@ -555,6 +664,12 @@ export default function TrackOrderPage() {
           </div>
         )}
       </div>
+
+      <CancelOrderModal
+        order={cancelModalOpen ? order : null}
+        onClose={() => setCancelModalOpen(false)}
+        onCancelled={(updated) => setOrder(updated)}
+      />
     </div>
   );
 }

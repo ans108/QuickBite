@@ -123,6 +123,16 @@ export default function AdminOrdersTab({ orders, onRefresh }) {
                       >
                         {order.status}
                       </span>
+                      {order.status === 'Cancelled' && (
+                        <span
+                          className="text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full bg-[#E31837] text-white"
+                          data-testid={`admin-cancelled-by-${order.orderNumber}`}
+                        >
+                          {order.cancelledBy === 'admin'
+                            ? 'Cancelled by Admin'
+                            : 'Cancelled by Customer'}
+                        </span>
+                      )}
                       <span className="text-xs text-gray-400">
                         {new Date(order.createdAt).toLocaleString('en-PK')}
                       </span>
@@ -133,6 +143,15 @@ export default function AdminOrdersTab({ orders, onRefresh }) {
                         Tracker <ExternalLink className="w-3 h-3" />
                       </Link>
                     </div>
+
+                    {order.status === 'Cancelled' && order.cancelReason && (
+                      <p
+                        className="mt-2 text-xs font-semibold text-[#E31837] bg-red-50 border border-red-100 rounded-xl px-3 py-1.5 inline-block break-words"
+                        data-testid={`admin-cancel-reason-${order.orderNumber}`}
+                      >
+                        Cancel Reason: {order.cancelReason}
+                      </p>
+                    )}
 
                     <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-1.5 sm:gap-4 mt-2.5 text-xs text-gray-600">
                       <span className="font-bold text-[#1A1A1A]">

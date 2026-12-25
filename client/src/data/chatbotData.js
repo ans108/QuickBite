@@ -74,13 +74,11 @@ const RESPONSES = {
   },
   help: {
     text:
-      'Need help with an active order (wrong address, delay, kitchen note, or cancellation)?\n' +
-      '• Call Support: 0300-1112233\n' +
-      '• Email: support@quickbite.pk\n\n' +
-      'You can also inspect your past and active orders in My Orders.',
+      'You can cancel your order directly from My Orders or the Live Tracker page as long as it is still in the Order Placed or Prep stage.\n\n' +
+      'Once it reaches the Bake stage, please call support at 0300-1112233 (or email support@quickbite.pk for wrong address, delay, or kitchen note help).',
     actions: [
+      { type: 'navigate', label: 'Go to My Orders', to: '/my-orders', variant: 'primary' },
       { type: 'tel', label: 'Call 0300-1112233', href: 'tel:03001112233', variant: 'outline' },
-      { type: 'navigate', label: 'View My Orders', to: '/my-orders', variant: 'primary' },
     ],
   },
 };
@@ -126,7 +124,12 @@ export async function getChatbotReply(rawText) {
     }
   }
 
-  // 2. Deals & Vouchers
+  // 2. Cancellation intent (prioritized before track/orderPay so "cancel my order" hits directly)
+  if (lower.includes('cancel')) {
+    return RESPONSES.help;
+  }
+
+  // 3. Deals & Vouchers
   if (
     lower.includes('deal') ||
     lower.includes('promo') ||

@@ -112,6 +112,17 @@ const orderSchema = new mongoose.Schema(
       enum: ORDER_STATUSES,
       default: 'Order Placed',
     },
+    cancelReason: {
+      type: String,
+      trim: true,
+      maxlength: 200,
+      default: '',
+    },
+    cancelledBy: {
+      type: String,
+      enum: ['customer', 'admin', null],
+      default: null,
+    },
     statusHistory: [statusHistorySchema],
   },
   { timestamps: true }

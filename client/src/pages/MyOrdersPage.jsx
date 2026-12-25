@@ -1,13 +1,15 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ClipboardList, ArrowRight, Package, Lock } from 'lucide-react';
+import { ClipboardList, ArrowRight, Package, Lock, Ban } from 'lucide-react';
 import api, { formatPKR } from '../api/axios';
 import { useAuth } from '../context/AuthContext';
+import CancelOrderModal from '../components/CancelOrderModal';
 
 export default function MyOrdersPage() {
   const { user } = useAuth();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [cancelTarget, setCancelTarget] = useState(null);
 
   useEffect(() => {
     if (!user) {
@@ -82,10 +84,12 @@ export default function MyOrdersPage() {
             {orders.map((order) => {
               const isDelivered = order.status === 'Delivered';
               const isCancelled = order.status === 'Cancelled';
+              const canCancel = ['Order Placed', 'Prep'].includes(order.status);
               return (
                 <div
                   key={order._id}
                   className="bg-white rounded-2xl sm:rounded-3xl border border-gray-200 p-4 sm:p-6 shadow-card flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                  data-testid={`my-order-card-${order.orderNumber}`}
                 >
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
@@ -112,6 +116,12 @@ export default function MyOrdersPage() {
                     <p className="text-xs sm:text-sm font-semibold text-[#1A1A1A] break-words">
                       {order.items.map((i) => `${i.quantity}x ${i.name}`).join(', ')}
                     </p>
+
+                    {isCancelled && order.cancelReason && (
+                      <p className="text-xs font-semibold text-[#E31837]/90 break-words">
+                        Cancelled{order.cancelledBy === 'admin' ? ' by Admin' : ''}: {order.cancelReason}
+                      </p>
+                    )}
                   </div>
 
                   <div className="flex flex-col sm:flex-row sm:items-center justify-between sm:justify-end gap-3 sm:gap-4 shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0 border-gray-100">
@@ -124,13 +134,27 @@ export default function MyOrdersPage() {
                       </span>
                     </div>
 
-                    <Link
-                      to={`/track/${order.orderNumber}`}
-                      className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] py-2.5 rounded-xl bg-[#0078AE] hover:bg-[#006290] text-white text-xs font-extrabold uppercase tracking-wide active:scale-95"
-                    >
-                      Track Live
-                      <ArrowRight className="w-3.5 h-3.5" />
-                    </Link>
+                    <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full sm:w-auto">
+                      {canCancel && (
+                        <button
+                          type="button"
+                          onClick={() => setCancelTarget(order)}
+                          className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-3.5 min-h-[44px] py-2.5 rounded-xl bg-white border border-[#E31837] text-[#E31837] hover:bg-red-50 text-xs font-extrabold uppercase tracking-wide active:scale-95 transition-colors"
+                          data-testid={`my-orders-cancel-btn-${order.orderNumber}`}
+                        >
+                          <Ban className="w-3.5 h-3.5 shrink-0" />
+                          Cancel Order
+                        </button>
+                      )}
+
+                      <Link
+                        to={`/track/${order.orderNumber}`}
+                        className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-4 min-h-[44px] py-2.5 rounded-xl bg-[#0078AE] hover:bg-[#006290] text-white text-xs font-extrabold uppercase tracking-wide active:scale-95"
+                      >
+                        Track Live
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </Link>
+                    </div>
                   </div>
                 </div>
               );
@@ -138,6 +162,14 @@ export default function MyOrdersPage() {
           </div>
         )}
       </div>
+
+      <CancelOrderModal
+        order={cancelTarget}
+        onClose={() => setCancelTarget(null)}
+        onCancelled={(updated) => {
+          setOrders((prev) => prev.map((o) => (o._id === updated._id ? updated : o)));
+        }}
+      />
     </div>
   );
 }
